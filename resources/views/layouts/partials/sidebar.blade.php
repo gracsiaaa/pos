@@ -31,6 +31,11 @@
                 <svg class="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"></path></svg>
                 Supplier
             </a>
+
+            <a class="flex items-center px-4 py-2.5 text-sm font-medium transition-colors rounded-lg {{ request()->routeIs('admin.stock-movements.*') ? 'bg-gray-800 text-white border-l-4 border-primary-500' : 'text-gray-400 hover:bg-gray-800 hover:text-white group' }}" href="{{ route('admin.stock-movements.index') }}">
+                <svg class="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                Riwayat Stok
+            </a>
             @endif
 
             @if(in_array(Auth::user()->role->name, [\App\Enums\RoleEnum::ADMIN->value, \App\Enums\RoleEnum::CASHIER->value]))

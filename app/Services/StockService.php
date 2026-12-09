@@ -74,4 +74,40 @@ class StockService
             'note' => $note,
         ]);
     }
+
+    /**
+     * Adjust product stock directly to a target value (increase or decrease).
+     */
+    public function adjustStock(int $productId, int $newStock, int $userId, ?string $note = null): StockMovement
+    {
+        if ($newStock < 0) {
+            throw new Exception("Stok tidak boleh kurang dari 0.");
+        }
+
+        $product = Product::where('id', $productId)->lockForUpdate()->firstOrFail();
+
+        $stockBefore = $product->stock;
+        if ($newStock === $stockBefore) {
+            throw new Exception("Stok tidak berubah.");
+        }
+
+        $diff = $newStock - $stockBefore;
+        $type = $diff > 0 ? StockMovementType::IN : StockMovementType::ADJUSTMENT;
+        $defaultNote = $diff > 0 ? 'Penambahan stok manual' : 'Penyesuaian / pengurangan stok manual';
+
+        $product->stock = $newStock;
+        $product->save();
+
+        return StockMovement::create([
+            'product_id' => $product->id,
+            'user_id' => $userId,
+            'type' => $type,
+            'quantity' => abs($diff),
+            'stock_before' => $stockBefore,
+            'stock_after' => $newStock,
+            'reference_type' => 'manual_adjustment',
+            'reference_id' => $product->id,
+            'note' => $note ?: $defaultNote,
+        ]);
+    }
 }

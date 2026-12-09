@@ -6,8 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Supplier;
+use App\Models\StockMovement;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
+use App\Services\StockService;
+use App\Enums\StockMovementType;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
@@ -38,7 +43,21 @@ class ProductController extends Controller
             $data['image'] = $filename;
         }
 
-        Product::create($data);
+        $product = Product::create($data);
+
+        if ($product->stock > 0) {
+            StockMovement::create([
+                'product_id' => $product->id,
+                'user_id' => Auth::id(),
+                'type' => StockMovementType::IN,
+                'quantity' => $product->stock,
+                'stock_before' => 0,
+                'stock_after' => $product->stock,
+                'reference_type' => 'initial_stock',
+                'reference_id' => $product->id,
+                'note' => 'Stok awal produk baru',
+            ]);
+        }
 
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil ditambahkan.');
     }
@@ -87,5 +106,31 @@ class ProductController extends Controller
         $product->delete();
 
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil dihapus.');
+    }
+
+    public function updateStock(Request $request, Product $product, StockService $stockService)
+    {
+        $validated = $request->validate([
+            'new_stock' => 'required|integer|min:0',
+            'note' => 'nullable|string|max:255',
+        ]);
+
+        try {
+            $movement = DB::transaction(function () use ($product, $validated, $stockService) {
+                return $stockService->adjustStock(
+                    productId: $product->id,
+                    newStock: (int) $validated['new_stock'],
+                    userId: Auth::id(),
+                    note: $validated['note'] ?? null
+                );
+            });
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with(
+            'success',
+            "Stok {$product->name} diperbarui dari {$movement->stock_before} menjadi {$movement->stock_after}."
+        );
     }
 }

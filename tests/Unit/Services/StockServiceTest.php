@@ -83,4 +83,27 @@ class StockServiceTest extends TestCase
         $this->assertEquals(15, $this->product->stock);
         $this->assertEquals(5, $movement->quantity);
     }
+
+    public function test_can_adjust_stock_up_and_down()
+    {
+        $up = $this->stockService->adjustStock($this->product->id, 18, $this->user->id, 'Restock');
+        $this->product->refresh();
+        $this->assertEquals(18, $this->product->stock);
+        $this->assertEquals(StockMovementType::IN, $up->type);
+        $this->assertEquals(8, $up->quantity);
+
+        $down = $this->stockService->adjustStock($this->product->id, 12, $this->user->id, 'Rusak');
+        $this->product->refresh();
+        $this->assertEquals(12, $this->product->stock);
+        $this->assertEquals(StockMovementType::ADJUSTMENT, $down->type);
+        $this->assertEquals(6, $down->quantity);
+        $this->assertEquals(18, $down->stock_before);
+        $this->assertEquals(12, $down->stock_after);
+    }
+
+    public function test_adjust_stock_rejects_negative_value()
+    {
+        $this->expectException(Exception::class);
+        $this->stockService->adjustStock($this->product->id, -1, $this->user->id);
+    }
 }

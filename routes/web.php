@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\TransactionHistoryController;
 use App\Http\Controllers\Admin\CashController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Cashier\TransactionController;
 
 
@@ -34,6 +35,8 @@ Route::middleware(['auth', 'active_user'])->group(function () {
     // Admin & Owner Only
     Route::middleware(['role:admin,owner'])->group(function () {
         Route::resource('/admin/products', ProductController::class)->names('admin.products');
+        Route::post('/admin/products/{product}/stock', [ProductController::class, 'updateStock'])->name('admin.products.updateStock');
+        Route::get('/admin/stock-movements', [StockMovementController::class, 'index'])->name('admin.stock-movements.index');
         Route::resource('/admin/categories', CategoryController::class)->except(['create', 'edit', 'show'])->names('admin.categories');
         Route::resource('/admin/suppliers', SupplierController::class)->names('admin.suppliers');
 

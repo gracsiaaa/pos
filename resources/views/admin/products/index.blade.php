@@ -11,7 +11,19 @@
         </div>
     </x-slot>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden" x-data="{
+        showStockModal: false,
+        stockProduct: { id: '', name: '', stock: 0 },
+        newStock: 0,
+        openStockModal(product) {
+            this.stockProduct = product;
+            this.newStock = Number(product.stock);
+            this.showStockModal = true;
+        },
+        get stockDiff() {
+            return Number(this.newStock) - Number(this.stockProduct.stock);
+        }
+    }">
         
         <!-- Toolbar / Filter -->
         <div class="p-4 border-b border-gray-100 flex flex-col md:flex-row gap-4 items-center justify-between bg-gray-50/50">
@@ -36,6 +48,18 @@
         @if(session('success'))
             <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 p-4 m-4" role="alert">
                 <p class="font-medium">{{ session('success') }}</p>
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 m-4" role="alert">
+                <p class="font-medium">{{ session('error') }}</p>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 m-4" role="alert">
+                <p class="font-medium">{{ $errors->first() }}</p>
             </div>
         @endif
 
@@ -99,6 +123,12 @@
                         </td>
                         <td class="px-6 py-4 text-center">
                             <div class="flex items-center justify-center gap-2">
+                                <button type="button"
+                                    @click="openStockModal({{ Js::from(['id' => $product->id, 'name' => $product->name, 'stock' => $product->stock]) }})"
+                                    class="px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+                                    title="Atur Stok (Tambah / Kurangi)">
+                                    Atur Stok
+                                </button>
                                 <a href="{{ route('admin.products.edit', $product) }}" class="p-2 text-primary-600 hover:bg-primary-50 rounded-lg transition-colors tooltip" title="Edit Produk">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                 </a>
@@ -130,5 +160,52 @@
             {{ $products->links() }}
         </div>
         @endif
+
+        <!-- Modal Atur Stok -->
+        <div x-show="showStockModal" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 backdrop-blur-sm" style="display: none;">
+            <div @click.outside="showStockModal = false" class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-slide-up">
+                <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                    <div>
+                        <h3 class="font-bold text-gray-800">Atur Stok Produk</h3>
+                        <p class="text-xs text-gray-500 mt-0.5" x-text="stockProduct.name"></p>
+                    </div>
+                    <button @click="showStockModal = false" class="text-gray-400 hover:text-gray-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <form :action="'{{ url('admin/products') }}/' + stockProduct.id + '/stock'" method="POST" class="p-6 space-y-4">
+                    @csrf
+                    <div class="bg-gray-50 rounded-lg p-3 flex justify-between items-center text-sm">
+                        <span class="text-gray-600">Stok Saat Ini</span>
+                        <span class="font-bold text-gray-900" x-text="stockProduct.stock"></span>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Jumlah Stok Baru <span class="text-red-500">*</span></label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="if (newStock > 0) newStock--" class="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-300 bg-gray-50 hover:bg-gray-100 font-bold text-gray-700">-</button>
+                            <input type="number" name="new_stock" min="0" x-model.number="newStock" required class="block w-full text-center font-bold text-lg rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                            <button type="button" @click="newStock++" class="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-300 bg-gray-50 hover:bg-gray-100 font-bold text-gray-700">+</button>
+                        </div>
+                        <div class="mt-2 text-xs font-semibold">
+                            <span x-show="stockDiff > 0" class="text-emerald-600" x-text="'Perubahan: +' + stockDiff + ' (Stok Masuk)'"></span>
+                            <span x-show="stockDiff < 0" class="text-amber-600" x-text="'Perubahan: ' + stockDiff + ' (Pengurangan / Penyesuaian)'"></span>
+                            <span x-show="stockDiff === 0" class="text-gray-400">Ubah angka untuk menambah atau mengurangi stok.</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Catatan (Opsional)</label>
+                        <input type="text" name="note" placeholder="Contoh: Restock supplier / barang rusak / opname" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm">
+                    </div>
+
+                    <div class="pt-2 flex justify-end gap-2">
+                        <button type="button" @click="showStockModal = false" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Batal</button>
+                        <button type="submit" :disabled="stockDiff === 0 || newStock < 0 || newStock === ''" class="px-4 py-2 text-sm font-bold text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed">Simpan Stok</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </x-app-layout>
